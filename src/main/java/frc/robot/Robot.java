@@ -145,10 +145,6 @@ public class Robot extends LoggedRobot
     try {
       SmartDashboard.putBoolean(DashboardNames.AUTO_HAVE_TRAJECTORY.getKey(), container.getHaveTraj());
       SmartDashboard.putString(DashboardNames.AUTO_TRAJECTORY.getKey(), container.getAutoTraj());
-      // Delegate to container function:
-      if (!container.getSelectedAuto().equals(container.getAutoTraj())) {
-        container.setHaveTraj(container.disabledPeriodic());
-      }
     } catch (RuntimeException e) {
       System.err.println("CONTAINER DISABLEDPERIODIC THREW EXCEPTION!: " + e.getMessage());
     }

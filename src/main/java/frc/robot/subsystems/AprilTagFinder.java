@@ -74,13 +74,11 @@ public class AprilTagFinder extends SubsystemBase
     private static final double maxRange = 4.0;
 
     private final List<VisionMeasurement> visionMeasurements = new ArrayList<>();
-    private final Turret turret;
     private final List<RobotCamera> cameras = new ArrayList<>();
     private final List<PhotonPoseEstimator> estimators = new ArrayList<>();
 
-    public AprilTagFinder(Turret turret)
+    public AprilTagFinder()
     {
-        this.turret = turret;
 
         System.out.println("Creating April Tag Object");
         //
@@ -92,31 +90,13 @@ public class AprilTagFinder extends SubsystemBase
         // projection of the X,Y geometric center onto the floor.
         //
         // Rotations are angles about these primary axes using the right-hand-rule.
-        //
-        // The turret height is to the center of the turret rotation bearing plane. Turret location is center of turret rotation bearing.
-        //
-        // Center of pigeon height is 4.75in, offset from X,Y center of robot ()
-        //
 
-        // We have coordinates from EM in "pigeon offset coordinates" not robot coordinates.
+//TODO: Fix pigeon offset for weewee; these values are from crashout.
         Translation3d pigeonOffset = new Translation3d(Units.inchesToMeters(-1.0), Units.inchesToMeters(2.5), Units.inchesToMeters(4.75));
 
-        cameras.add(new RobotCamera(new PhotonCamera("Left_Front"),
+        cameras.add(new RobotCamera(new PhotonCamera("WeeWeeCamera"),
                 new Transform3d(new Translation3d(Units.inchesToMeters(-8.977), Units.inchesToMeters(8.448), Units.inchesToMeters(5.152)).plus(pigeonOffset),
                         new Rotation3d(0, Math.toRadians(-21), Math.toRadians(65)))));
-        cameras.add(new RobotCamera(new PhotonCamera("Left_Back"),
-                new Transform3d(new Translation3d(Units.inchesToMeters(-10.858), Units.inchesToMeters(7.855), Units.inchesToMeters(7.562)).plus(pigeonOffset),
-                        new Rotation3d(0, Math.toRadians(-21), Math.toRadians(150)))));
-        cameras.add(new RobotCamera(new PhotonCamera("Right_Front"),
-                new Transform3d(new Translation3d(Units.inchesToMeters(-8.977), Units.inchesToMeters(-13.448), Units.inchesToMeters(5.152)).plus(pigeonOffset),
-                        new Rotation3d(0, Math.toRadians(-21), Math.toRadians(-65)))));
-        cameras.add(new RobotCamera(new PhotonCamera("Right_Back"),
-                new Transform3d(new Translation3d(Units.inchesToMeters(-10.858), Units.inchesToMeters(-12.855), Units.inchesToMeters(7.652)).plus(pigeonOffset),
-                        new Rotation3d(0, Math.toRadians(-21), Math.toRadians(-150)))));
-        cameras.add(new RobotCamera(new PhotonCamera("Turret"),
-                new Transform3d(new Translation3d(Units.inchesToMeters(-3.47), Units.inchesToMeters(-7.51), Units.inchesToMeters(12.0)).plus(pigeonOffset),
-                        new Rotation3d(0, 0, 0)),
-                true));
 
         for (RobotCamera camera : cameras) {
             estimators.add(new PhotonPoseEstimator(FieldMap.fieldMap, camera.transform));
@@ -328,21 +308,13 @@ public class AprilTagFinder extends SubsystemBase
         visionMeasurements.clear();
     }
 
-    private void processCameraForMeasurements(int cameraIndex, double turretVelocityRadPerSec)
+    private void processCameraForMeasurements(int cameraIndex)
     {
         RobotCamera cam = cameras.get(cameraIndex);
         String cameraName = cam.camera.getName();
 
         List<PhotonPipelineResult> results = cam.camera.getAllUnreadResults();
         Transform3d transform = cam.transform;
-
-        // If the camera is the turrets camera, and the velocty of the turret is acceptable we will use it. And if not we will skip over using the camera.
-        if (cam.isTurret) {
-            transform = processTurretCameraTransform(cameraName, turretVelocityRadPerSec, results, transform);
-            if (transform == null) {
-                return; // Skip this camera
-            }
-        }
 
         Logger.recordOutput("AprilTagFinder/Camera_" + cameraName + "/ResultCount", results.size());
         List<VisionMeasurement> measurements = getCamMeasurements(results, transform, cameraName);
@@ -354,56 +326,13 @@ public class AprilTagFinder extends SubsystemBase
         visionMeasurements.addAll(measurements);
     }
 
-    Transform3d processTurretCameraTransform(String cameraName, double turretVelocityRadPerSec,
-            List<PhotonPipelineResult> results, Transform3d originalTransform)
-    {
-        // If the camera is the turret but it is not zeroed/indexed skip it.
-        if (!turret.hasZero()) {
-            Logger.recordOutput("AprilTagFinder/Camera_" + cameraName + "/SkipReason", "Turret Not Zeroed");
-            SmartDashboard.putBoolean(DashboardNames.APRIL_TAG_FINDER_USING_TURRET_CAM.getKey(), false);
-            return null;
-        }
-
-        // If the turret is moving too quickly then skip it otherwise try to use it.
-        // TODO: Revisit threshold
-        if (Math.abs(turretVelocityRadPerSec) >= 1.0) {
-            Logger.recordOutput("AprilTagFinder/Camera_" + cameraName + "/SkipReason", "Turret Moving (" + turretVelocityRadPerSec + " rad/s)");
-            SmartDashboard.putBoolean(DashboardNames.APRIL_TAG_FINDER_USING_TURRET_CAM.getKey(), false);
-            return null;
-        }
-
-        double totalLatencyMs = 0;
-        double count = 0.0;
-        for (PhotonPipelineResult result : results) {
-            totalLatencyMs += result.metadata.getLatencyMillis();
-            count = count + 1.0;
-        }
-        double averageLatencySec = 0.0;
-        if (count > 0.0) {
-            averageLatencySec = (totalLatencyMs / count) / 1000.0;
-        }
-
-        // Estimate turret angle at point of average latency from measurements:
-        double turretAngle = turret.getPositionRadians() - turretVelocityRadPerSec * averageLatencySec; // TODO: Tweak this number
-        Transform3d adjustedTransform = originalTransform.plus(new Transform3d(new Translation3d(), new Rotation3d(0, 0, turretAngle)))
-                .plus(new Transform3d(
-                        new Translation3d(Units.inchesToMeters(-0.136), Units.inchesToMeters(-6.125), Units.inchesToMeters(5.187)),
-                        new Rotation3d(0, Math.toRadians(-15), 0)));
-
-        Logger.recordOutput("AprilTagFinder/Camera_" + cameraName + "/SkipReason", "");
-        SmartDashboard.putBoolean(DashboardNames.APRIL_TAG_FINDER_USING_TURRET_CAM.getKey(), true);
-
-        return adjustedTransform;
-    }
-
     @Override
     public void periodic()
     {
         hasAprilTags = false;
-        double turretVelocityRadPerSec = turret.getVelocityRadPerSec();
 
         for (int i = 0; i < cameras.size(); i++) {
-            processCameraForMeasurements(i, turretVelocityRadPerSec);
+            processCameraForMeasurements(i);
         }
 
         logMeasurements();
