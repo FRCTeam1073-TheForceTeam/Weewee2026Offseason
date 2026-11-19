@@ -77,11 +77,11 @@ public class AprilTagFinder extends SubsystemBase
     private final List<RobotCamera> cameras = new ArrayList<>();
     private final List<PhotonPoseEstimator> estimators = new ArrayList<>();
 
-    public AprilTagFinder()
+    public void AprilTagFinder()
     {
 
         System.out.println("Creating April Tag Object");
-        //
+        
         // These are poses in *ROBOT* coordinates:
         //
         // Robot coordinates have +X forward, +Y out left of robot and +Z up (opposite of gravity)
@@ -91,14 +91,15 @@ public class AprilTagFinder extends SubsystemBase
         //
         // Rotations are angles about these primary axes using the right-hand-rule.
 
-//TODO: Fix pigeon offset for weewee; these values are from crashout.
+    //TODO: Fix pigeon offset for weewee; these values are from crashout.
         Translation3d pigeonOffset = new Translation3d(Units.inchesToMeters(-1.0), Units.inchesToMeters(2.5), Units.inchesToMeters(4.75));
 
         cameras.add(new RobotCamera(new PhotonCamera("WeeWeeCamera"),
                 new Transform3d(new Translation3d(Units.inchesToMeters(-8.977), Units.inchesToMeters(8.448), Units.inchesToMeters(5.152)).plus(pigeonOffset),
                         new Rotation3d(0, Math.toRadians(-21), Math.toRadians(65)))));
 
-        for (RobotCamera camera : cameras) {
+        for (RobotCamera camera : cameras) 
+        {
             estimators.add(new PhotonPoseEstimator(FieldMap.fieldMap, camera.transform));
         }
     }
@@ -118,8 +119,10 @@ public class AprilTagFinder extends SubsystemBase
         List<PhotonPipelineResult> results = camera.getAllUnreadResults();
         List<PhotonTrackedTarget> targets = new ArrayList<>();
 
-        for (PhotonPipelineResult result : results) {
-            if (result.hasTargets()) {
+        for (PhotonPipelineResult result : results) 
+        {
+            if (result.hasTargets()) 
+            {
                 targets.addAll(result.getTargets());
             }
         }
@@ -135,11 +138,13 @@ public class AprilTagFinder extends SubsystemBase
     {
         Optional<Pose3d> tagPose = FieldMap.fieldMap.getTagPose(target.getFiducialId());
 
-        if (!tagPose.isPresent()) {
+        if (!tagPose.isPresent()) 
+        {
             return TargetProcessingResult.rejected(RejectionReason.POSE_NOT_FOUND);
         }
 
-        if (target.getPoseAmbiguity() == -1 || target.getPoseAmbiguity() >= ambiguityThreshold) {
+        if (target.getPoseAmbiguity() == -1 || target.getPoseAmbiguity() >= ambiguityThreshold) 
+        {
             return TargetProcessingResult.rejected(RejectionReason.AMBIGUITY);
         }
 
@@ -152,7 +157,8 @@ public class AprilTagFinder extends SubsystemBase
         double range = relativePose.getTranslation().getNorm();
 
         // Ignore things that are too far away:
-        if (range >= maxRange) {
+        if (range >= maxRange) 
+        {
             return TargetProcessingResult.rejected(RejectionReason.RANGE);
         }
 
@@ -224,17 +230,21 @@ public class AprilTagFinder extends SubsystemBase
         int rejectedRange = 0;
         int rejectedPoseNotFound = 0;
 
-        for (PhotonPipelineResult result : results) {
+        for (PhotonPipelineResult result : results) 
+        {
             if (result.hasTargets()) {
                 double resultTimestamp = result.getTimestampSeconds(); // Adjusted for each result for time compensation.
 
-                for (PhotonTrackedTarget target : result.getTargets()) {
+                for (PhotonTrackedTarget target : result.getTargets()) 
+                {
                     rawTargetCount++;
 
                     TargetProcessingResult processingResult = processTargetForMeasurement(target, resultTimestamp, camTransform3d);
 
-                    if (processingResult.isRejected()) {
-                        switch (processingResult.getRejectionReason()) {
+                    if (processingResult.isRejected()) 
+                    {
+                        switch (processingResult.getRejectionReason()) 
+                        {
                             case POSE_NOT_FOUND:
                                 rejectedPoseNotFound++;
                                 break;
@@ -245,7 +255,8 @@ public class AprilTagFinder extends SubsystemBase
                                 rejectedRange++;
                                 break;
                         }
-                    } else {
+                    } else 
+                    {
                         measurements.add(processingResult.getMeasurement());
                     }
                 } // End loop over targets.
@@ -270,11 +281,13 @@ public class AprilTagFinder extends SubsystemBase
     {
         estimator.setRobotToCameraTransform(camTransform3d);
         List<VisionMeasurement> measurements = new ArrayList<>();
-        for (PhotonPipelineResult result : results) {
+        for (PhotonPipelineResult result : results) 
+        {
             // In field coordinates:
             Optional<EstimatedRobotPose> pose = estimator.estimateCoprocMultiTagPose(result);
 
-            if (pose.isEmpty()) {
+            if (pose.isEmpty()) 
+            {
                 // TODO: This seems like redundant work if we're doing multi tag poses?
                 pose = estimator.estimateLowestAmbiguityPose(result);
                 if (pose.isEmpty()) {
@@ -287,10 +300,12 @@ public class AprilTagFinder extends SubsystemBase
             EstimatedRobotPose estimatedPose = pose.get();
             double minDist = 100.0;
             double minAngle = 0.0;
-            for (PhotonTrackedTarget t : estimatedPose.targetsUsed) {
+            for (PhotonTrackedTarget t : estimatedPose.targetsUsed) 
+            {
                 Transform3d best = t.getBestCameraToTarget();
                 double dist = best.getTranslation().getNorm();
-                if (dist < minDist) {
+                if (dist < minDist) 
+                {
                     minDist = dist;
                     minAngle = best.getRotation().getZ(); // Yaw angle.
                 }
@@ -331,7 +346,8 @@ public class AprilTagFinder extends SubsystemBase
     {
         hasAprilTags = false;
 
-        for (int i = 0; i < cameras.size(); i++) {
+        for (int i = 0; i < cameras.size(); i++) 
+        {
             processCameraForMeasurements(i);
         }
 
@@ -348,7 +364,8 @@ public class AprilTagFinder extends SubsystemBase
         double[] measurementStddevY = new double[n];
         double[] measurementStddevTheta = new double[n];
 
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < n; i++) 
+        {
             VisionMeasurement m = visionMeasurements.get(i);
             measurementPoses[i] = m.pose;
             measurementTimestamps[i] = m.timeStamp;
