@@ -10,7 +10,7 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstantsFactory;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 
 public class TunerConstants {
-    public static final String kCANBus = "Canivore";
+    public static final String kCANBus = "rio";
     public static final int kPigeonId = 5;
 
     public static final SwerveDrivetrainConstants DrivetrainConstants =

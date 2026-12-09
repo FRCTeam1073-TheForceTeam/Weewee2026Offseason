@@ -82,15 +82,15 @@ public class RobotContainer
     System.err.println("\tDrivetrain created...");
 
 
-    System.err.println("\tShooter table created...");
-    System.err.println("\tIntake created...");
-    System.err.println("\tDumper Blocker created...");
-    System.err.println("\tCollector created...");
-    System.err.println("\tSpindexer created...");
-    System.err.println("\tKicker created...");
-    System.err.println("\tShooterHood created...");
-    System.err.println("\tFlywheel created...");
-    System.err.println("\tBling created...");
+    // System.err.println("\tShooter table created...");
+    // System.err.println("\tIntake created...");
+    // System.err.println("\tDumper Blocker created...");
+    // System.err.println("\tCollector created...");
+    // System.err.println("\tSpindexer created...");
+    // System.err.println("\tKicker created...");
+    // System.err.println("\tShooterHood created...");
+    // System.err.println("\tFlywheel created...");
+    // System.err.println("\tBling created...");
 
     System.err.println("Mechanisms created...");
 
