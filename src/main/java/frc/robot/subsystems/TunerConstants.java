@@ -91,16 +91,16 @@ public class TunerConstants {
     // Module numbering: 0=FL, 1=FR, 2=BL, 3=BR
     //TODO: set the encoder magnet offsets
     public static final SwerveModuleConstants<?, ?, ?> FrontLeft = ConstantCreator.createModuleConstants(
-        8, 7, 6, -0.46240234375, 0.289, 0.289, false, false, false);
+        8, 7, 6, -0.46240234375, 0.289, 0.289, false, true, false);
 
     public static final SwerveModuleConstants<?, ?, ?> FrontRight = ConstantCreator.createModuleConstants(
-        11, 10, 9, 0.19482421875, 0.289, -0.289, false, false, false);
+        11, 10, 9, 0.19482421875, 0.289, -0.289, false, true, false);
 
     public static final SwerveModuleConstants<?, ?, ?> BackLeft = ConstantCreator.createModuleConstants(
-        14, 13, 12, 0, -0.289, 0.289, false, false, false);
+        14, 13, 12, 0, -0.289, 0.289, false, true, false);
 
     public static final SwerveModuleConstants<?, ?, ?> BackRight = ConstantCreator.createModuleConstants(
-        17,16, 15, -0.1474609375, -0.289, -0.289, false, false, false);
+        17,16, 15, -0.1474609375, -0.289, -0.289, false, true, false);
 
     public static final double kMaxLinearSpeedMps = 4.75;
 }

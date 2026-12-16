@@ -89,14 +89,17 @@ public class ZoneFinder extends SubsystemBase
 
         Logger.recordOutput("ZoneFinder/Zones", result.toArray(new String[0]));
 
+        // Optional.get() throws when the Driver Station hasn't reported an alliance yet, and this
+        // runs every loop. Default to Blue until the alliance is known.
         alliance = DriverStation.getAlliance();
+        Alliance currentAlliance = alliance.orElse(Alliance.Blue);
         StringBuilder zonelist = new StringBuilder();
         for (String zone : result) {
             String zonePortion = zone;
             // this part switches left and right for red alliance POV since all code is from blue alliance POV
-            if (alliance.get() == Alliance.Red && zone.contains("RIGHTHALF")) {
+            if (currentAlliance == Alliance.Red && zone.contains("RIGHTHALF")) {
                 zonePortion = "LEFTHALF";
-            } else if (alliance.get() == Alliance.Red && zone.contains("LEFTHALF")) {
+            } else if (currentAlliance == Alliance.Red && zone.contains("LEFTHALF")) {
                 zonePortion = "RIGHTHALF";
             }
             zonelist.append(zonePortion).append(", ");

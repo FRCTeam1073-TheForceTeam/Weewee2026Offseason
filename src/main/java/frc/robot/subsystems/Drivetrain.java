@@ -76,6 +76,8 @@ public class Drivetrain extends SubsystemBase {
     }
 
     public void setTargetChassisSpeeds(ChassisSpeeds speeds) {
+        // Log what the operator asked for, to compare with the module targets logged in periodic()
+        Logger.recordOutput("Drivetrain/RequestedSpeeds", speeds);
         // Don't apply drive commands if parking brake is active
         if (!parkingBrakeOn) {
             ctre.setControl(applyRobotSpeeds.withSpeeds(speeds));
@@ -171,17 +173,18 @@ public class Drivetrain extends SubsystemBase {
             System.err.println("DEBUG periodic: Applying parking brake");
             // Lock wheels in X pattern (±45° on each corner)
             // FL: +45°, FR: -45°, BL: -45°, BR: +45°
+            // PositionVoltage takes ROTATIONS, so 45° is 0.125 rotations (not Math.PI/4, which is 283°).
             ctre.getModule(0).apply(
-                new com.ctre.phoenix6.controls.PositionVoltage(Math.PI/4),  // 45° in radians
-                new com.ctre.phoenix6.controls.NeutralOut());                // 0 drive velocity
+                new com.ctre.phoenix6.controls.PositionVoltage(0.125),   // +45°
+                new com.ctre.phoenix6.controls.NeutralOut());            // 0 drive velocity
             ctre.getModule(1).apply(
-                new com.ctre.phoenix6.controls.PositionVoltage(-Math.PI/4), // -45° in radians
+                new com.ctre.phoenix6.controls.PositionVoltage(-0.125),  // -45°
                 new com.ctre.phoenix6.controls.NeutralOut());
             ctre.getModule(2).apply(
-                new com.ctre.phoenix6.controls.PositionVoltage(-Math.PI/4), // -45° in radians
+                new com.ctre.phoenix6.controls.PositionVoltage(-0.125),  // -45°
                 new com.ctre.phoenix6.controls.NeutralOut());
             ctre.getModule(3).apply(
-                new com.ctre.phoenix6.controls.PositionVoltage(Math.PI/4),  // 45° in radians
+                new com.ctre.phoenix6.controls.PositionVoltage(0.125),   // +45°
                 new com.ctre.phoenix6.controls.NeutralOut());
         }
 
@@ -195,6 +198,29 @@ public class Drivetrain extends SubsystemBase {
         Logger.recordOutput("Drivetrain/OdometryPeriod", state.OdometryPeriod);
         Logger.recordOutput("Drivetrain/SuccessfulDAQs", state.SuccessfulDaqs);
         Logger.recordOutput("Drivetrain/FailedDAQs", state.FailedDaqs);
+
+        // Per-module steer diagnostics. Use these to tell which side of the steer loop is wrong:
+        //  - TargetDeg: the optimized angle sent to the motor (flips by 180 when the optimizer flips)
+        //  - MeasuredDeg / CANcoderRot: where the wheel really points
+        //  - MotorPositionRot / ClosedLoopRefRot / ClosedLoopErrorRot: what the motor's loop sees
+        //  - MotorVoltage / VelocityRps: what the motor is doing about it
+        // If the measured angle moves AWAY from the target after each command, the steer sign is wrong.
+        // If the measured angle does not move at all, the CANcoder read or the ID mapping is wrong.
+        for (int i = 0; i < 4; i++) {
+            var module = ctre.getModule(i);
+            var steer = module.getSteerMotor();
+            var encoder = module.getEncoder();
+            String p = "Drivetrain/Steer/Module" + i + "/";
+
+            Logger.recordOutput(p + "TargetDeg", state.ModuleTargets[i].angle.getDegrees());
+            Logger.recordOutput(p + "MeasuredDeg", state.ModuleStates[i].angle.getDegrees());
+            Logger.recordOutput(p + "CANcoderRot", encoder.getAbsolutePosition().refresh().getValueAsDouble());
+            Logger.recordOutput(p + "MotorPositionRot", steer.getPosition().refresh().getValueAsDouble());
+            Logger.recordOutput(p + "ClosedLoopRefRot", steer.getClosedLoopReference().refresh().getValueAsDouble());
+            Logger.recordOutput(p + "ClosedLoopErrorRot", steer.getClosedLoopError().refresh().getValueAsDouble());
+            Logger.recordOutput(p + "MotorVoltage", steer.getMotorVoltage().refresh().getValueAsDouble());
+            Logger.recordOutput(p + "VelocityRps", steer.getVelocity().refresh().getValueAsDouble());
+        }
 
         // Log module offsets for debugging (verify CANcoder calibration)
         SmartDashboard.putNumber("Drivetrain/Module0/MagnetOffset", ctre.getModule(0).getEncoder().getAbsolutePosition().getValueAsDouble());
